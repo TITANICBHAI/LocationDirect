@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Teller</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 10px;
+            padding: 10px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background-color: white;
+            padding: 15px;
+            border: 2px solid #333;
+            margin: 10px 0;
+        }
+        h1 {
+            font-size: 20px;
+            color: #333;
+            margin: 0 0 10px 0;
+        }
+        .btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        .info {
+            margin: 5px 0;
+            padding: 5px;
+            background-color: #f9f9f9;
+            border-left: 3px solid #007bff;
+        }
+        .label {
+            font-weight: bold;
+            color: #555;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: red;
+            padding: 10px;
+            background-color: #ffe6e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 Location Teller</h1>
+        <button class="btn" onclick="getLocation()">Get My Location</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function getLocation() {
+            var resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p class="loading">Loading location data...</p>';
+            
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/location', true);
+            
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        var data = JSON.parse(xhr.responseText);
+                        if (data.success) {
+                            var html = '<div class="info"><span class="label">IP Address:</span> ' + data.ip + '</div>' +
+                                      '<div class="info"><span class="label">Country:</span> ' + data.country + '</div>' +
+                                      '<div class="info"><span class="label">Region:</span> ' + data.region + '</div>' +
+                                      '<div class="info"><span class="label">City:</span> ' + data.city + '</div>';
+                            
+                            if (data.zip) {
+                                html += '<div class="info"><span class="label">ZIP Code:</span> ' + data.zip + '</div>';
+                            }
+                            
+                            html += '<div class="info"><span class="label">Coordinates:</span> ' + data.lat + ', ' + data.lon + '</div>' +
+                                   '<div class="info"><span class="label">Timezone:</span> ' + data.timezone + '</div>' +
+                                   '<div class="info"><span class="label">ISP:</span> ' + data.isp + '</div>';
+                            
+                            resultDiv.innerHTML = html;
+                        } else {
+                            resultDiv.innerHTML = '<div class="error">Could not determine location</div>';
+                        }
+                    } catch (e) {
+                        resultDiv.innerHTML = '<div class="error">Error parsing response</div>';
+                    }
+                } else {
+                    resultDiv.innerHTML = '<div class="error">Error: ' + xhr.status + '</div>';
+                }
+            };
+            
+            xhr.onerror = function() {
+                resultDiv.innerHTML = '<div class="error">Network error occurred</div>';
+            };
+            
+            xhr.send();
+        }
+    </script>
+</body>
+</html>
