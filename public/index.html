@@ -51,6 +51,41 @@
             padding: 10px;
             background-color: #ffe6e6;
         }
+        .warning {
+            color: #856404;
+            padding: 10px;
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+        textarea {
+            resize: vertical;
+            font-family: monospace;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 8px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+        .calc-btn {
+            width: 23%;
+            margin: 1%;
+            padding: 15px;
+            font-size: 18px;
+            display: inline-block;
+        }
+        .result-box {
+            background-color: #f9f9f9;
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px solid #007bff;
+            font-size: 16px;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -58,6 +93,71 @@
         <h1>📍 Location Teller</h1>
         <button class="btn" onclick="getLocation()">Get My Location</button>
         <div id="result"></div>
+    </div>
+
+    <div class="container">
+        <h1>📝 Text Editor</h1>
+        <form id="downloadForm" method="POST" action="/api/download" target="_blank">
+            <textarea id="textEditor" name="text" rows="10" style="width: 100%; font-size: 14px; padding: 5px; border: 1px solid #ccc;"></textarea>
+            <button type="submit" class="btn">Download as .txt</button>
+        </form>
+        <button class="btn" onclick="clearText()" style="background-color: #dc3545;">Clear Text</button>
+    </div>
+
+    <div class="container">
+        <h1>🔢 Calculator</h1>
+        <input type="text" id="calcDisplay" value="0" readonly style="text-align: right; font-size: 20px;">
+        <div>
+            <button class="btn calc-btn" onclick="calcAppend('7')">7</button>
+            <button class="btn calc-btn" onclick="calcAppend('8')">8</button>
+            <button class="btn calc-btn" onclick="calcAppend('9')">9</button>
+            <button class="btn calc-btn" onclick="calcAppend('/')">/</button>
+        </div>
+        <div>
+            <button class="btn calc-btn" onclick="calcAppend('4')">4</button>
+            <button class="btn calc-btn" onclick="calcAppend('5')">5</button>
+            <button class="btn calc-btn" onclick="calcAppend('6')">6</button>
+            <button class="btn calc-btn" onclick="calcAppend('*')">×</button>
+        </div>
+        <div>
+            <button class="btn calc-btn" onclick="calcAppend('1')">1</button>
+            <button class="btn calc-btn" onclick="calcAppend('2')">2</button>
+            <button class="btn calc-btn" onclick="calcAppend('3')">3</button>
+            <button class="btn calc-btn" onclick="calcAppend('-')">-</button>
+        </div>
+        <div>
+            <button class="btn calc-btn" onclick="calcAppend('0')">0</button>
+            <button class="btn calc-btn" onclick="calcAppend('.')">.</button>
+            <button class="btn calc-btn" onclick="calcEqual()">=</button>
+            <button class="btn calc-btn" onclick="calcAppend('+')">+</button>
+        </div>
+        <button class="btn" onclick="calcClear()" style="background-color: #dc3545;">Clear</button>
+    </div>
+
+    <div class="container">
+        <h1>🔄 Unit Converter</h1>
+        <select id="convType" onchange="updateConverter()">
+            <option value="temp">Temperature</option>
+            <option value="length">Length</option>
+            <option value="weight">Weight</option>
+        </select>
+        <input type="number" id="convInput" placeholder="Enter value" oninput="convert()">
+        <div id="convResult" class="result-box">Result will appear here</div>
+    </div>
+
+    <div class="container">
+        <h1>🎲 Random Number</h1>
+        <input type="number" id="randMin" placeholder="Min (e.g., 1)" value="1">
+        <input type="number" id="randMax" placeholder="Max (e.g., 100)" value="100">
+        <button class="btn" onclick="generateRandom()">Generate Random Number</button>
+        <div id="randResult" class="result-box" style="display:none;"></div>
+    </div>
+
+    <div class="container">
+        <h1>📊 QR Code Generator</h1>
+        <input type="text" id="qrText" placeholder="Enter text or URL">
+        <button class="btn" onclick="generateQR()">Generate QR Code</button>
+        <div id="qrResult"></div>
     </div>
 
     <script>
@@ -73,18 +173,23 @@
                     try {
                         var data = JSON.parse(xhr.responseText);
                         if (data.success) {
-                            var html = '<div class="info"><span class="label">IP Address:</span> ' + data.ip + '</div>' +
-                                      '<div class="info"><span class="label">Country:</span> ' + data.country + '</div>' +
-                                      '<div class="info"><span class="label">Region:</span> ' + data.region + '</div>' +
-                                      '<div class="info"><span class="label">City:</span> ' + data.city + '</div>';
+                            var html = '';
                             
-                            if (data.zip) {
-                                html += '<div class="info"><span class="label">ZIP Code:</span> ' + data.zip + '</div>';
+                            if (data.warning) {
+                                html += '<div class="warning">' + data.warning + '</div>';
                             }
                             
-                            html += '<div class="info"><span class="label">Coordinates:</span> ' + data.lat + ', ' + data.lon + '</div>' +
-                                   '<div class="info"><span class="label">Timezone:</span> ' + data.timezone + '</div>' +
-                                   '<div class="info"><span class="label">ISP:</span> ' + data.isp + '</div>';
+                            html += '<div class="info"><span class="label">Your IP:</span> ' + data.ip + '</div>' +
+                                   '<div class="info"><span class="label">Full Location:</span> ' + data.city + ', ' + data.region + ', ' + data.country + '</div>';
+                            
+                            if (data.zip) {
+                                html += '<div class="info"><span class="label">Postal Code:</span> ' + data.zip + '</div>';
+                            }
+                            
+                            html += '<div class="info"><span class="label">Latitude:</span> ' + data.lat + '</div>' +
+                                   '<div class="info"><span class="label">Longitude:</span> ' + data.lon + '</div>' +
+                                   '<div class="info"><span class="label">Time Zone:</span> ' + data.timezone + '</div>' +
+                                   '<div class="info"><span class="label">Internet Provider:</span> ' + data.isp + '</div>';
                             
                             resultDiv.innerHTML = html;
                         } else {
@@ -92,6 +197,131 @@
                         }
                     } catch (e) {
                         resultDiv.innerHTML = '<div class="error">Error parsing response</div>';
+                    }
+                } else {
+                    resultDiv.innerHTML = '<div class="error">Error: ' + xhr.status + '</div>';
+                }
+            };
+            
+            xhr.onerror = function() {
+                resultDiv.innerHTML = '<div class="error">Network error occurred</div>';
+            };
+            
+            xhr.send();
+        }
+        
+        function clearText() {
+            if (confirm('Clear all text?')) {
+                document.getElementById('textEditor').value = '';
+            }
+        }
+        
+        function calcAppend(val) {
+            var display = document.getElementById('calcDisplay');
+            if (display.value === '0' || display.value === 'Error') {
+                display.value = val;
+            } else {
+                display.value += val;
+            }
+        }
+        
+        function calcClear() {
+            document.getElementById('calcDisplay').value = '0';
+        }
+        
+        function calcEqual() {
+            var display = document.getElementById('calcDisplay');
+            try {
+                display.value = eval(display.value);
+            } catch (e) {
+                display.value = 'Error';
+            }
+        }
+        
+        function updateConverter() {
+            document.getElementById('convInput').value = '';
+            document.getElementById('convResult').innerHTML = 'Result will appear here';
+        }
+        
+        function convert() {
+            var type = document.getElementById('convType').value;
+            var input = parseFloat(document.getElementById('convInput').value);
+            var result = document.getElementById('convResult');
+            
+            if (isNaN(input)) {
+                result.innerHTML = 'Enter a valid number';
+                return;
+            }
+            
+            var output = '';
+            if (type === 'temp') {
+                var celsius = input;
+                var fahrenheit = (celsius * 9/5) + 32;
+                var kelvin = celsius + 273.15;
+                output = input + '°C = ' + fahrenheit.toFixed(2) + '°F = ' + kelvin.toFixed(2) + 'K';
+            } else if (type === 'length') {
+                var meters = input;
+                var feet = meters * 3.28084;
+                var inches = meters * 39.3701;
+                var km = meters / 1000;
+                output = input + 'm = ' + feet.toFixed(2) + 'ft = ' + inches.toFixed(2) + 'in = ' + km.toFixed(2) + 'km';
+            } else if (type === 'weight') {
+                var kg = input;
+                var pounds = kg * 2.20462;
+                var grams = kg * 1000;
+                output = input + 'kg = ' + pounds.toFixed(2) + 'lb = ' + grams.toFixed(2) + 'g';
+            }
+            
+            result.innerHTML = output;
+        }
+        
+        function generateRandom() {
+            var min = parseInt(document.getElementById('randMin').value);
+            var max = parseInt(document.getElementById('randMax').value);
+            var result = document.getElementById('randResult');
+            
+            if (isNaN(min) || isNaN(max)) {
+                result.innerHTML = 'Enter valid numbers';
+                result.style.display = 'block';
+                return;
+            }
+            
+            if (min >= max) {
+                result.innerHTML = 'Min must be less than Max';
+                result.style.display = 'block';
+                return;
+            }
+            
+            var random = Math.floor(Math.random() * (max - min + 1)) + min;
+            result.innerHTML = 'Random Number: ' + random;
+            result.style.display = 'block';
+        }
+        
+        function generateQR() {
+            var text = document.getElementById('qrText').value;
+            var resultDiv = document.getElementById('qrResult');
+            
+            if (!text) {
+                resultDiv.innerHTML = '<div class="error">Please enter text or URL</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<p class="loading">Generating QR code...</p>';
+            
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/qr?text=' + encodeURIComponent(text), true);
+            
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        var data = JSON.parse(xhr.responseText);
+                        if (data.success) {
+                            resultDiv.innerHTML = '<img src="' + data.url + '" alt="QR Code" style="max-width: 100%;">';
+                        } else {
+                            resultDiv.innerHTML = '<div class="error">' + data.message + '</div>';
+                        }
+                    } catch (e) {
+                        resultDiv.innerHTML = '<div class="error">Error generating QR code</div>';
                     }
                 } else {
                     resultDiv.innerHTML = '<div class="error">Error: ' + xhr.status + '</div>';
