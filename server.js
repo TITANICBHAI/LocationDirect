@@ -130,6 +130,87 @@ app.get('/api/qr', (req, res) => {
   });
 });
 
+app.get('/api/weather', async (req, res) => {
+  try {
+    const clientIP = req.ip || 
+                     req.headers['x-forwarded-for']?.split(',')[0].trim() || 
+                     req.connection.remoteAddress || 
+                     req.socket.remoteAddress;
+    
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    
+    try {
+      const locationResponse = await fetch(`http://ip-api.com/json/${clientIP}`, {
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+      
+      if (!locationResponse.ok) {
+        throw new Error('Failed to get location');
+      }
+      
+      const locationData = await locationResponse.json();
+      
+      if (locationData.status !== 'success') {
+        throw new Error('Location lookup failed');
+      }
+      
+      const lat = locationData.lat;
+      const lon = locationData.lon;
+      
+      const weatherTimeout = setTimeout(() => controller.abort(), 5000);
+      const weatherResponse = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&temperature_unit=celsius`,
+        { signal: controller.signal }
+      );
+      clearTimeout(weatherTimeout);
+      
+      if (!weatherResponse.ok) {
+        throw new Error('Failed to get weather data');
+      }
+      
+      const weatherData = await weatherResponse.json();
+      
+      const weatherCodes = {
+        0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+        45: 'Foggy', 48: 'Foggy', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
+        61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow',
+        80: 'Light showers', 81: 'Showers', 82: 'Heavy showers', 95: 'Thunderstorm'
+      };
+      
+      const temp = Math.round(weatherData.current.temperature_2m);
+      const tempF = Math.round((temp * 9/5) + 32);
+      const condition = weatherCodes[weatherData.current.weather_code] || 'Unknown';
+      const humidity = weatherData.current.relative_humidity_2m;
+      const windSpeed = Math.round(weatherData.current.wind_speed_10m);
+      
+      res.json({
+        success: true,
+        location: `${locationData.city}, ${locationData.country}`,
+        temp: temp,
+        tempF: tempF,
+        condition: condition,
+        humidity: humidity,
+        wind: `${windSpeed} km/h`
+      });
+      
+    } catch (fetchError) {
+      clearTimeout(timeout);
+      if (fetchError.name === 'AbortError') {
+        throw new Error('Request timeout');
+      }
+      throw fetchError;
+    }
+  } catch (error) {
+    console.error('Error fetching weather:', error.message);
+    res.status(500).json({
+      success: false,
+      message: 'Unable to fetch weather. Please try again.'
+    });
+  }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Location Teller server running on port ${PORT}`);
 });

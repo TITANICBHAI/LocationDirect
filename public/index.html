@@ -160,6 +160,12 @@
         <div id="qrResult"></div>
     </div>
 
+    <div class="container">
+        <h1>⛅ Weather</h1>
+        <button class="btn" onclick="getWeather()">Get Current Weather</button>
+        <div id="weatherResult"></div>
+    </div>
+
     <script>
         function getLocation() {
             var resultDiv = document.getElementById('result');
@@ -322,6 +328,42 @@
                         }
                     } catch (e) {
                         resultDiv.innerHTML = '<div class="error">Error generating QR code</div>';
+                    }
+                } else {
+                    resultDiv.innerHTML = '<div class="error">Error: ' + xhr.status + '</div>';
+                }
+            };
+            
+            xhr.onerror = function() {
+                resultDiv.innerHTML = '<div class="error">Network error occurred</div>';
+            };
+            
+            xhr.send();
+        }
+        
+        function getWeather() {
+            var resultDiv = document.getElementById('weatherResult');
+            resultDiv.innerHTML = '<p class="loading">Getting weather data...</p>';
+            
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/weather', true);
+            
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        var data = JSON.parse(xhr.responseText);
+                        if (data.success) {
+                            var html = '<div class="info"><span class="label">Location:</span> ' + data.location + '</div>' +
+                                      '<div class="info"><span class="label">Temperature:</span> ' + data.temp + '°C (' + data.tempF + '°F)</div>' +
+                                      '<div class="info"><span class="label">Condition:</span> ' + data.condition + '</div>' +
+                                      '<div class="info"><span class="label">Humidity:</span> ' + data.humidity + '%</div>' +
+                                      '<div class="info"><span class="label">Wind:</span> ' + data.wind + '</div>';
+                            resultDiv.innerHTML = html;
+                        } else {
+                            resultDiv.innerHTML = '<div class="error">' + data.message + '</div>';
+                        }
+                    } catch (e) {
+                        resultDiv.innerHTML = '<div class="error">Error parsing weather data</div>';
                     }
                 } else {
                     resultDiv.innerHTML = '<div class="error">Error: ' + xhr.status + '</div>';
